@@ -12,6 +12,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -138,6 +139,11 @@ private:
 class KClientSession final : public KObject {
 public:
     struct State {
+        // Guards is_domain, domain and next_object_id. Clones of a session share this State and every guest thread
+        // runs on its own host thread, so two threads opening objects at once could get the same id (one object
+        // overwrote the other and a later request failed with "domain request for unknown object").
+        // Held only around the table, never while a service handles a request.
+        std::mutex lock;
         bool is_domain = false;
         std::shared_ptr<ServiceObject> object;
         std::map<u32, std::shared_ptr<ServiceObject>> domain; // virtual object ids

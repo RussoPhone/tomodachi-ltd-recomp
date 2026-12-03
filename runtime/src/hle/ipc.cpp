@@ -317,6 +317,7 @@ BufferDescriptor ParseC(u32 w0, u32 w1) {
 
 std::shared_ptr<ServiceObject> AddDomainObject(KClientSession::State& st, std::shared_ptr<ServiceObject> o,
                                                u32* out_id) {
+    std::lock_guard lock(st.lock);
     const u32 id = st.next_object_id++;
     st.domain[id] = o;
     *out_id = id;
@@ -473,7 +474,12 @@ u32 SendSyncRequest(KThread* thread, u32 handle, u64 msg, u64 msg_size) {
     u64 pos = (raw_start + 3) & ~u64{3};
     std::shared_ptr<ServiceObject> target = st.object;
     bool domain_message = false;
-    if (st.is_domain && (type == kRequest || type == kRequestWithContext)) {
+    bool is_domain;
+    {
+        std::lock_guard lock(st.lock);
+        is_domain = st.is_domain;
+    }
+    if (is_domain && (type == kRequest || type == kRequestWithContext)) {
         domain_message = true;
         r.Seek(pos);
         const u32 d0 = r.Word();
@@ -485,24 +491,34 @@ u32 SendSyncRequest(KThread* thread, u32 handle, u64 msg, u64 msg_size) {
         const u32 payload_size = d0 >> 16;
         // Input object ids sit right after the payload.
         r.Seek(pos + 4 + payload_size / 4);
-        for (u32 i = 0; i < num_in_objects; ++i) {
-            const u32 id = r.Word();
-            const auto it = st.domain.find(id);
-            ctx.in_objects.push_back(it == st.domain.end() ? nullptr : it->second);
+        std::shared_ptr<ServiceObject> found;
+        bool known = false;
+        {
+            std::lock_guard lock(st.lock);
+            for (u32 i = 0; i < num_in_objects; ++i) {
+                const u32 id = r.Word();
+                const auto it = st.domain.find(id);
+                ctx.in_objects.push_back(it == st.domain.end() ? nullptr : it->second);
+            }
+            if (dcmd == 2) { // CloseVirtualHandle
+                st.domain.erase(object_id);
+            } else {
+                const auto it = st.domain.find(object_id);
+                known = it != st.domain.end();
+                if (known) found = it->second;
+            }
         }
-        if (dcmd == 2) { // CloseVirtualHandle
-            st.domain.erase(object_id);
+        if (dcmd == 2) {
             WriteReply(msg, ctx, true, false, {});
             return rc::Success;
         }
-        const auto it = st.domain.find(object_id);
-        if (it == st.domain.end()) {
+        if (!known) {
             LOG_ERROR("domain request for unknown object %u", object_id);
             ctx.result = MakeResult(10, 236); // TargetNotFound
             WriteReply(msg, ctx, true, false, {});
             return rc::Success;
         }
-        target = it->second;
+        target = std::move(found);
         pos += 4;
     }
 
@@ -525,11 +541,15 @@ u32 SendSyncRequest(KThread* thread, u32 handle, u64 msg, u64 msg_size) {
         switch (ctx.command) {
         case 0: { // ConvertCurrentObjectToDomain
             u32 id = 0;
-            if (!st.is_domain) {
-                st.is_domain = true;
-                AddDomainObject(st, st.object, &id);
-            } else {
-                id = st.domain.begin()->first;
+            {
+                std::lock_guard lock(st.lock);
+                if (!st.is_domain) {
+                    st.is_domain = true;
+                    id = st.next_object_id++;
+                    st.domain[id] = st.object;
+                } else {
+                    id = st.domain.begin()->first;
+                }
             }
             ctx.Push<u32>(id);
             break;

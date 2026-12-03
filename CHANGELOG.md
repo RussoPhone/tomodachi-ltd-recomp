@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- nxrt: opening objects on the same service session from two game threads at once could hand out the same object id, and a later request
+  then failed with "domain request for unknown object" and the game aborted (seen once on a Steam Deck, issue #24, while loading the island). The
+  session's object table now has a lock.
+- nxrt: `NXRT_PAD_LAYOUT=xbox` makes the controller button with the letter A the game's A (B, X, Y likewise) instead of the one in the same position as on
+  a Switch (issue #24). The game's own on-screen prompts are pictures from the game and still show the Switch buttons.
 - **Test build `Alpha 1.7.9-test1` (branch `deck-perf-teste`, issue #24): less CPU work per draw for big islands / slow CPUs.**
   - Each draw copied and compared the whole vertex buffer the game bound (up to 16 MB) although it reads only part of it; now only the
     vertices the draw uses are copied (on a 4-core test, 35 → 7 MB per frame).
