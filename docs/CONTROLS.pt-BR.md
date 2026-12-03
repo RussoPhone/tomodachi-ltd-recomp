@@ -47,4 +47,6 @@ Usa o layout da Nintendo: o botão da **direita** entre os botões de ação é 
 | Analógicos, cliques dos analógicos, D-pad | os mesmos no controle |
 | Fechar o jogo (HOME) | botão Guide / Home |
 
+**Letras do Xbox:** `NXRT_PAD_LAYOUT=xbox` faz o botão com a letra A no controle ser o A do jogo (B, X e Y também), em vez do que fica na mesma posição que no Switch. Os ícones de botão que o jogo mostra na tela continuam sendo os do Switch, porque são imagens dentro do jogo.
+
 Ainda não dá para remapear.

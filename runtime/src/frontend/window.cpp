@@ -219,11 +219,24 @@ void UpdateInput() {
     if (keys[SDL_SCANCODE_E] &&
         !g_keyboard_game_input_filter.SuppressGameInput(SDL_SCANCODE_E, keyboard_active)) rx += 32767;
     if (g_pad) {
+        // NXRT_PAD_LAYOUT=xbox: the button with the letter A on the pad is the game's A (and B, X, Y likewise), instead
+        // of the one in the same position as on a Switch. The game's own on-screen prompts are not changed.
+        static const bool xbox_letters = [] {
+            const char* v = std::getenv("NXRT_PAD_LAYOUT");
+            return v && (std::strcmp(v, "xbox") == 0 || std::strcmp(v, "letters") == 0);
+        }();
         for (const auto& b : kPadButtons) {
             const bool pressed = SDL_GameControllerGetButton(g_pad, b.pad) != 0;
             bool& captured = g_inline_captured_pad_buttons[static_cast<size_t>(b.pad)];
             if (keyboard_active && pressed) captured = true;
-            if (pressed && !(captured && !keyboard_active)) buttons |= b.button;
+            u64 game_button = b.button;
+            if (xbox_letters) {
+                if (game_button == hle::kButtonA) game_button = hle::kButtonB;
+                else if (game_button == hle::kButtonB) game_button = hle::kButtonA;
+                else if (game_button == hle::kButtonX) game_button = hle::kButtonY;
+                else if (game_button == hle::kButtonY) game_button = hle::kButtonX;
+            }
+            if (pressed && !(captured && !keyboard_active)) buttons |= game_button;
             if (!pressed) captured = false;
         }
         const s32 left_trigger_value = SDL_GameControllerGetAxis(g_pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT);

@@ -47,4 +47,6 @@ A Nintendo-style layout is used: the button on the **right** of the face buttons
 | Sticks, stick clicks, D-pad | the same on the pad |
 | Close the game (HOME) | Guide / Home button |
 
+**Xbox letters:** `NXRT_PAD_LAYOUT=xbox` makes the button with the letter A on the pad the game's A (B, X and Y likewise), instead of the one in the same position as on a Switch. The game's own on-screen prompts keep showing the Switch buttons, because they are pictures inside the game.
+
 Remapping is not available yet.
