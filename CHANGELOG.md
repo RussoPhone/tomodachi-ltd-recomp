@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Linux x86-64 releases can include RecompLauncher setup, launch options, logs and save backups.
+  The RecompLauncher install uses a separate save directory; existing standalone saves are not moved.
+
 ## Alpha 1.7.8 — 2026-11-12
 - Installer: the failure report now has an `error:` line with the exact message, so a step that stops before it writes its own log (issue #17, step 11)
   is no longer blank.

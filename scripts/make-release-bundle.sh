@@ -5,7 +5,7 @@
 set -euo pipefail
 ref="${1:?usage: $0 <tag-or-ref> [output-dir]}"
 out="${2:-release-assets}"
-name="tomodachi-ltd-recomp-${ref#v}"
+name="tomodachi-ltd-recomp-${ref#v}-source"
 cd "$(git rev-parse --show-toplevel)"
 git rev-parse --verify -q "$ref^{commit}" >/dev/null || { echo "unknown ref: $ref" >&2; exit 1; }
 mkdir -p "$out"
