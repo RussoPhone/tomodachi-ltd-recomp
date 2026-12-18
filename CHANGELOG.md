@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Linux x86-64 releases can include RecompLauncher setup, launch options, logs and save backups.
+  The RecompLauncher install uses a separate save directory; existing standalone saves are not moved.
 - Installer, step 7: when the game code comes out in files too big to compile (hundreds of MB each, seen on a Steam Deck, issue #23), the
   install stops right after the export and says how to rebuild the export tool, instead of failing for lack of memory hours into step 9.
   The export tool also gets 5 minutes (was 1) to start the export, as reading the game took longer on a Steam Deck.
