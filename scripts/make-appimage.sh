@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the AppImage of a tag/ref: the project's own files plus a small AppRun (see packaging/appimage/AppRun).
+# Builds the AppImage and a matching portable tarball of a tag/ref: the project's own files plus a small AppRun (see packaging/appimage/AppRun).
 # Contains no game, keys or firmware. Needs appimagetool (APPIMAGETOOL=/path, or on PATH).
 # Usage: scripts/make-appimage.sh <tag-or-ref> [output-dir]
 set -euo pipefail
@@ -21,8 +21,12 @@ printf '%s' "$version" > "$share/APPIMAGE_VERSION"
 git show "$ref:packaging/appimage/AppRun" > "$app/AppRun"; chmod 755 "$app/AppRun"
 git show "$ref:packaging/appimage/tomodachi-ltd-recomp.desktop" > "$app/tomodachi-ltd-recomp.desktop"
 git show "$ref:assets/icon.svg" > "$app/tomodachi-ltd-recomp.svg"; cp "$app/tomodachi-ltd-recomp.svg" "$app/.DirIcon"
-file="$out/Tomodachi-LTD-Recomp-$version-x86_64.AppImage"
+git show "$ref:recomplauncher.json" > "$app/recomplauncher.json"
+base="Tomodachi-LTD-Recomp-$version-Linux-x64"
+file="$out/$base.AppImage"
 ARCH=x86_64 "$tool" --appimage-extract-and-run --no-appstream "$app" "$file" >&2
 chmod 755 "$file"
-(cd "$out" && sha256sum "$(basename "$file")" > "$(basename "$file").sha256")
-echo "ok: $file"
+tar -C "$app" -czf "$out/$base.tar.gz" .
+(cd "$out" && sha256sum "$base.AppImage" > "$base.AppImage.sha256" &&
+  sha256sum "$base.tar.gz" > "$base.tar.gz.sha256")
+printf 'ok: %s\n' "$file" "$out/$base.tar.gz"

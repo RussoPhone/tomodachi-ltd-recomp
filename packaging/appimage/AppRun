@@ -4,6 +4,13 @@
 # installed and played from there.
 HERE="$(dirname "$(readlink -f "$0")")"
 DATA="${TOMODACHI_LTD_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/tomodachi-ltd-recomp}"
+if [ "${RECOMPLAUNCHER:-}" = 1 ]; then
+  case "${RECOMPLAUNCHER_DATA:-}" in
+    /*) DATA="$RECOMPLAUNCHER_DATA/project" ;;
+    *) echo "RecompLauncher did not supply an absolute data directory." >&2; exit 1 ;;
+  esac
+  export XDG_CACHE_HOME="$RECOMPLAUNCHER_DATA/cache"
+fi
 VERSION="$(cat "$HERE/usr/share/tomodachi-ltd-recomp/APPIMAGE_VERSION" 2>/dev/null)"
 
 say() {
@@ -17,7 +24,8 @@ command -v python3 >/dev/null 2>&1 || { say "Tomodachi LTD Recomp needs python3 
 if [ ! -f "$DATA/.appimage-version" ] || [ "$(cat "$DATA/.appimage-version")" != "$VERSION" ]; then
   mkdir -p "$DATA" || { say "Cannot create $DATA"; exit 1; }
   cp -a "$HERE/usr/share/tomodachi-ltd-recomp/project/." "$DATA/" || { say "Cannot copy the project to $DATA"; exit 1; }
-  printf '%s' "$VERSION" > "$DATA/.appimage-version"
+  printf '%s' "$VERSION" > "$DATA/.appimage-version.tmp" &&
+    mv -f "$DATA/.appimage-version.tmp" "$DATA/.appimage-version" || exit 1
 fi
 cd "$DATA" || exit 1
 
@@ -44,6 +52,9 @@ run_in_terminal() {  # the installer shows its progress in a terminal
 }
 
 case "$1" in
+  --recomplauncher-prepare)
+    [ "${RECOMPLAUNCHER:-}" = 1 ] || { say "Run this setup from RecompLauncher."; exit 2; }
+    shift; exec python3 scripts/recomplauncher-setup.py "$@" ;;
   --install) shift; run_in_terminal sh -c './install.sh "$@"; r=$?; echo; echo "Press Enter to close."; read _; exit $r' sh "$@" ;;
   --play) shift; exec ./play.sh "$@" ;;
   "")

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Linux x86-64 releases can include RecompLauncher setup, launch options, logs and save backups.
+  The RecompLauncher install uses a separate save directory; existing standalone saves are not moved.
 - **Saves are now committed like on the console (issue #21, island layout lost).** The game rewrites `Mii.sav`, `Player.sav` and `Map.sav` one after
   the other and then commits; nxrt used to write straight into the save, so closing the window, pressing HOME or a crash in the middle left a mix
   of new and old files. Now the game writes to a working copy (`user/.nxrt-save/`) and only a commit replaces the save, flushed to disk and swapped

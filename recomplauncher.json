@@ -1,0 +1,73 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Tomodachi Life: Living the Dream (base game v1.0.0)",
+      "formats": [{ "type": "file", "extensions": ["nsp"], "requires": ["prod"] }],
+      "check": { "ids": ["010051F0207B2000"] }
+    },
+    {
+      "id": "prod",
+      "role": "key",
+      "label": "Your console's prod.keys",
+      "formats": [{ "type": "file", "extensions": ["keys"] }]
+    },
+    {
+      "id": "title",
+      "role": "key",
+      "optional": true,
+      "label": "Your console's title.keys (if needed by your dump)",
+      "formats": [{ "type": "file", "extensions": ["keys"] }]
+    }
+  ],
+  "prepare": {
+    "program": ["Tomodachi-LTD-Recomp-Linux-x64.AppImage", "AppRun"],
+    "args": ["--recomplauncher-prepare", "--game={input:game}", "--prod={input:prod}", "--title={input:title}"],
+    "label": "Build Tomodachi LTD Recomp from your copy (this can take hours)",
+    "done": [
+      "{data}/project/local/recomplauncher-ready",
+      "{data}/project/local/nxrt/bin/nxrt",
+      "{data}/project/local/install/tomodachi/exefs/romfs.bin"
+    ]
+  },
+  "start": {
+    "program": ["Tomodachi-LTD-Recomp-Linux-x64.AppImage", "AppRun"],
+    "args": ["--play", "--nogui"]
+  },
+  "settings": [
+    {
+      "id": "display_mode",
+      "label": "Display mode",
+      "in": "args",
+      "choices": [
+        { "label": "Windowed", "args": [] },
+        { "label": "Fullscreen", "args": ["--fullscreen"] }
+      ]
+    },
+    {
+      "id": "window_size",
+      "label": "Window size",
+      "in": "args",
+      "choices": [
+        { "label": "1280×720", "args": ["--size", "1280x720"] },
+        { "label": "1600×900", "args": ["--size", "1600x900"] },
+        { "label": "1920×1080", "args": ["--size", "1920x1080"] },
+        { "label": "2560×1440", "args": ["--size", "2560x1440"] }
+      ]
+    },
+    {
+      "id": "safe_mode",
+      "label": "Safe Mode",
+      "in": "args",
+      "choices": [
+        { "label": "Off", "args": [] },
+        { "label": "On", "args": ["--safe"] }
+      ]
+    }
+  ],
+  "saves": ["{data}/project/local/user-nxrt"],
+  "folders": { "logs": [{ "path": "{data}/project/local/logs" }] }
+}

@@ -329,22 +329,31 @@ def check_linux():
 @step('Choose your game and your keys')
 def choose():
     dump = os.environ.get('TOMODACHI_NSP') or pick('file', 'Choose your Tomodachi Life: Living the Dream file (.nsp)')
-    keys = os.environ.get('TOMODACHI_KEYS') or pick('dir', 'Choose the folder that contains your prod.keys')
-    dump, keys = Path(dump).expanduser().resolve(), Path(keys).expanduser().resolve()
+    if os.environ.get('RECOMPLAUNCHER') == '1':
+        selected_keys = {'prod.keys': os.environ['TOMODACHI_PROD_KEYS'],
+                         'title.keys': os.environ.get('TOMODACHI_TITLE_KEYS')}
+    else:
+        keys = os.environ.get('TOMODACHI_KEYS') or pick('dir', 'Choose the folder that contains your prod.keys')
+        selected_keys = {name: Path(keys).expanduser() / name for name in ('prod.keys', 'title.keys')}
+    dump = Path(dump).expanduser().resolve()
     if not dump.is_file():
         fail(f'Game file not found: {dump}')
     with open(dump, 'rb') as f:
         if f.read(4) != b'PFS0':
             fail('That file does not look like a Switch .nsp.')
-    if not (keys / 'prod.keys').is_file():
-        fail(f'No prod.keys found in {keys}')
+    if not Path(selected_keys['prod.keys']).is_file():
+        fail('No prod.keys found at the selected location.')
     user_keys = ROOT / 'local/runtime/user/keys'
     user_keys.mkdir(parents=True, exist_ok=True)
     os.chmod(user_keys, 0o700)
-    for name in ('prod.keys', 'title.keys'):
-        if (keys / name).is_file():
-            shutil.copyfile(keys / name, user_keys / name)
-            os.chmod(user_keys / name, 0o600)
+    for name, source in selected_keys.items():
+        dest = user_keys / name
+        if source and Path(source).is_file():
+            if Path(source).resolve() != dest.resolve():
+                shutil.copyfile(source, dest)
+            os.chmod(dest, 0o600)
+        elif os.environ.get('RECOMPLAUNCHER') == '1':
+            dest.unlink(missing_ok=True)
     say('   Fingerprinting the file (takes a few seconds)...')
     digest = hashlib.sha256()
     with open(dump, 'rb') as f:
@@ -435,10 +444,21 @@ def dump():
 
 @step("Translate the game's code to C — a few seconds (a tool window opens and closes by itself; it is not the game)")
 def export():
-    if not plat.IS_WINDOWS and not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+    managed = os.environ.get('RECOMPLAUNCHER') == '1'
+    if not managed and not plat.IS_WINDOWS and not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
         fail('This step needs your desktop session (run the installer from a terminal window, not over SSH).')
     unit = json.loads((ROOT / f'adapters/{TARGET}/target.json').read_text())['aot']['unit_insns']
-    run([sys.executable, 'scripts/export-aot.py', '--backend', 'hybrid', '--unit-insns', str(unit)], 'export-aot.log')
+    cmd = [sys.executable, 'scripts/export-aot.py', '--backend', 'hybrid', '--unit-insns', str(unit)]
+    if managed:
+        if not shutil.which('xvfb-run') or not shutil.which('xauth'):
+            fail('Easy Setup needs xvfb-run and xauth from your Linux distribution to export the game.')
+        # The exporter uses Qt dialogs internally; keep them off the player's desktop.
+        env = {**os.environ, 'QT_QPA_PLATFORM': 'xcb', 'LIBGL_ALWAYS_SOFTWARE': '1'}
+        env.pop('WAYLAND_DISPLAY', None)
+        cmd = ['xvfb-run', '-a', *cmd]
+    else:
+        env = None
+    run(cmd, 'export-aot.log', env=env)
 
 
 @step('Trim the generated code (makes the compile faster and the program smaller)')
@@ -706,6 +726,8 @@ def main():
         t0 = time.time()
         global CURRENT_STEP
         CURRENT_STEP = (i, key, title)
+        if os.environ.get('RECOMPLAUNCHER') == '1':
+            say(f'progress {(i - 1) / len(STEPS):.3f} {title}')
         fn()
         if key in STAGE_INPUTS:
             atomic_write_text(fingerprint_stamp, stage_fingerprint(key))
